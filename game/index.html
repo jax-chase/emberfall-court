@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emberfall Court — a four-suit tower card game</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#f5ead2;--dim:#c9b48a;--gold:#e8b64c;--panel:rgba(20,14,28,.82);--line:rgba(232,182,76,.45)}
+body{font-family:Georgia,'Times New Roman',serif;color:var(--ink);min-height:100vh;overflow-x:hidden;
+background:radial-gradient(1100px 520px at 50% -8%,#5b2a4a 0%,transparent 60%),radial-gradient(900px 600px at 88% 110%,#173a4d 0%,transparent 55%),radial-gradient(800px 500px at 8% 105%,#3d2c10 0%,transparent 55%),linear-gradient(180deg,#191024,#0d0a16 70%)}
+.stars{position:fixed;inset:0;pointer-events:none;opacity:.55;background-image:radial-gradient(1.5px 1.5px at 12% 22%,#ffe9b0,transparent),radial-gradient(1px 1px at 32% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 58% 18%,#ffe9b0,transparent),radial-gradient(1px 1px at 76% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 12%,#cfe8ff,transparent),radial-gradient(1px 1px at 44% 36%,#fff,transparent),radial-gradient(1px 1px at 22% 48%,#ffe9b0,transparent),radial-gradient(1.5px 1.5px at 68% 52%,#fff,transparent)}
+#app{position:relative;max-width:1240px;margin:0 auto;padding:18px 20px 30px}
+h1.logo{font-size:64px;letter-spacing:3px;text-align:center;line-height:1.02;text-shadow:0 4px 24px rgba(232,182,76,.35)}
+h1.logo .a{color:#ffb347}h1.logo .b{color:#7fd4ff}
+.tag{text-align:center;color:var(--dim);font-style:italic;margin:8px 0 4px;font-size:18px}
+.suits{display:flex;gap:14px;justify-content:center;margin:20px 0;flex-wrap:wrap}
+.suitbanner{width:262px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-align:center}
+.suitbanner .glyph{font-size:44px;line-height:1}
+.suitbanner h3{letter-spacing:2px;margin:6px 0 4px;font-size:19px}
+.suitbanner p{color:var(--dim);font-size:14px;line-height:1.45}
+.ember{color:#ff9a4d}.tide{color:#5fc8e8}.thorn{color:#8fd46a}.storm{color:#c9a2ff}
+.btn{display:inline-block;cursor:pointer;border:1px solid var(--gold);color:#1c1206;background:linear-gradient(180deg,#f6cd72,#dd9f33);
+font-family:inherit;font-weight:bold;letter-spacing:1px;padding:13px 34px;border-radius:10px;font-size:19px;box-shadow:0 6px 22px rgba(221,159,51,.35)}
+.btn:hover{filter:brightness(1.08)} .btn.ghost{background:transparent;color:var(--gold);box-shadow:none}
+.center{text-align:center}.row{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+.map{display:flex;gap:10px;justify-content:center;align-items:stretch;margin:16px 0;flex-wrap:wrap}
+.node{width:210px;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);text-align:center}
+.node.done{border-color:#8fd46a}.node.now{border-color:var(--gold);box-shadow:0 0 0 2px rgba(232,182,76,.35),0 8px 26px rgba(0,0,0,.4)}
+.node .face{font-size:38px}.node b{display:block;margin:4px 0 2px}.node span{color:var(--dim);font-size:13px}
+.arrow{align-self:center;color:var(--gold);font-size:22px}
+/* battle */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 14px;background:rgba(0,0,0,.35);font-size:15px}
+.chip b{color:var(--gold)}
+.fighter{display:flex;gap:16px;align-items:center}
+.portrait{width:104px;height:104px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:58px;flex:none;
+border:2px solid var(--line);background:radial-gradient(circle at 50% 32%,rgba(255,255,255,.22),transparent 60%),linear-gradient(160deg,#3a2440,#171021)}
+.hpwrap{flex:1;min-width:220px}
+.hpbar{height:22px;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:rgba(0,0,0,.5);position:relative}
+.hpfill{height:100%;background:linear-gradient(90deg,#b8322a,#e86a4c);transition:width .45s}
+.hpbar.blue .hpfill{background:linear-gradient(90deg,#1f6f8b,#4cc3e8)}
+.hpnum{position:absolute;inset:0;text-align:center;font-size:14px;font-weight:bold;line-height:22px;text-shadow:0 1px 3px #000}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
+.stat{font-size:13px;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:2px 10px;background:rgba(0,0,0,.3)}
+.hand{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.card{width:196px;height:282px;border-radius:16px;padding:12px 13px;position:relative;cursor:pointer;flex:none;
+border:2px solid rgba(255,255,255,.25);transition:transform .16s,box-shadow .16s;color:#fdf6e3;
+box-shadow:0 12px 28px rgba(0,0,0,.55),inset 0 0 0 3px rgba(0,0,0,.25)}
+.card:hover{transform:translateY(-14px) rotate(-.6deg)}
+.card.disabled{filter:grayscale(.75) brightness(.62);cursor:not-allowed}
+.card.disabled:hover{transform:none}
+.card .cost{position:absolute;top:-11px;left:-11px;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#dd9f33 70%);
+color:#241503;font-weight:bold;font-size:21px;display:flex;align-items:center;justify-content:center;border:2px solid #7a5510;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.card .key{position:absolute;top:8px;right:11px;font-size:12px;opacity:.75;border:1px solid rgba(255,255,255,.4);border-radius:5px;padding:0 5px}
+.card h4{font-size:18px;line-height:1.15;margin:2px 0 2px 24px;min-height:42px}
+.card .suitline{font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;opacity:.92}
+.card .art{height:104px;margin:8px 0;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:64px;
+background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.34),transparent 62%),rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.22);text-shadow:0 6px 18px rgba(0,0,0,.6)}
+.card .text{font-size:14.5px;line-height:1.42;background:rgba(0,0,0,.34);border-radius:9px;padding:8px 9px;min-height:66px}
+.card .rarity{position:absolute;bottom:9px;left:13px;font-size:11px;letter-spacing:2px;opacity:.85}
+.c-ember{background:linear-gradient(165deg,#8a3418,#4a1408 72%)}.c-tide{background:linear-gradient(165deg,#14586e,#082a3d 72%)}
+.c-thorn{background:linear-gradient(165deg,#38651f,#16300c 72%)}.c-storm{background:linear-gradient(165deg,#53307e,#241040 72%)}
+.minicard{width:118px;height:158px;border-radius:11px;padding:8px 9px;position:relative;flex:none;color:#fdf6e3;
+border:1.5px solid rgba(255,255,255,.3);box-shadow:0 8px 18px rgba(0,0,0,.5)}
+.minicard h5{font-size:13px;line-height:1.15;margin-left:17px;min-height:30px}
+.minicard .cost{position:absolute;top:-8px;left:-8px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#dd9f33 70%);
+color:#241503;font-weight:bold;display:flex;align-items:center;justify-content:center;border:2px solid #7a5510;font-size:15px}
+.minicard .art{height:52px;font-size:34px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.28);border-radius:8px;margin:5px 0}
+.minicard .text{font-size:11px;line-height:1.32}
+#log{height:118px;overflow-y:auto;font-size:14px;line-height:1.5;color:#e8dcc0}
+#log div b{color:var(--gold)}
+.energy{font-size:24px;letter-spacing:3px}.energy .on{color:#ffd76a;text-shadow:0 0 12px rgba(255,200,60,.8)}.energy .off{color:#5a4c33}
+.bigend{font-size:76px;text-align:center;letter-spacing:4px;margin:26px 0 6px}
+.gallery{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.gallery .card{cursor:default}.gallery .card:hover{transform:none}
+h2.sec{text-align:center;letter-spacing:2px;margin:24px 0 12px;color:var(--gold)}
+.rules{max-width:860px;margin:14px auto;line-height:1.65;font-size:16.5px}
+.rules li{margin:6px 0 6px 22px}
+kbd{border:1px solid #8a7648;border-bottom-width:2px;border-radius:5px;padding:0 6px;background:#241a0c;font-family:inherit}
+@media(max-width:760px){h1.logo{font-size:40px}.card{width:158px;height:240px}.bigend{font-size:44px}}
+</style></head><body><div class="stars"></div><div id="app"></div>
+<script>
+"use strict";
+/* Emberfall Court — original four-suit tower card game. No network, no libraries. */
+const SUITS={
+ ember:{name:"Ember",glyph:"🔥",cls:"ember",desc:"Burn & burst. Ember cards deal heavy damage and set foes smouldering."},
+ tide:{name:"Tide",glyph:"🌊",cls:"tide",desc:"Flow & mend. Tide cards heal, shield and draw fresh options."},
+ thorn:{name:"Thorn",glyph:"🌿",cls:"thorn",desc:"Grow & endure. Thorn cards armour you and poison patiently."},
+ storm:{name:"Storm",glyph:"⚡",cls:"storm",desc:"Speed & spark. Storm cards refund energy and strike twice."}};
+/* 36 cards: 9 per suit. fx keys: dmg,shield,heal,draw,energy,burn,poison,weaken,hits,selfdmg */
+const CARDS=[
+["e1","Cinder Jab","ember",0,"🗡️","Deal 4 damage.",{dmg:4},"common"],
+["e2","Ember Lance","ember",1,"🔱","Deal 7 damage.",{dmg:7},"common"],
+["e3","Kindled Wrath","ember",1,"😤","Deal 5 damage. Burn 2.",{dmg:5,burn:2},"common"],
+["e4","Pyre Offering","ember",1,"🕯️","Take 3 damage. Gain 2 energy, draw 1.",{selfdmg:3,energy:2,draw:1},"rare"],
+["e5","Furnace Heart","ember",2,"❤️‍🔥","Deal 11 damage. Burn 3.",{dmg:11,burn:3},"rare"],
+["e6","Ashen Veil","ember",1,"🌫️","Gain 8 shield. Burn 1.",{shield:8,burn:1},"common"],
+["e7","Magma Surge","ember",2,"🌋","Deal 9 damage to the foe, 3 to yourself.",{dmg:9,selfdmg:3},"rare"],
+["e8","Phoenix Brand","ember",3,"🦅","Deal 16 damage. Heal 4.",{dmg:16,heal:4},"epic"],
+["e9","Court of Cinders","ember",3,"👑","Deal 12 damage. Burn 5.",{dmg:12,burn:5},"epic"],
+["t1","Ripple Guard","tide",0,"🛡️","Gain 5 shield.",{shield:5},"common"],
+["t2","Tide Mend","tide",1,"💧","Heal 7.",{heal:7},"common"],
+["t3","Undertow","tide",1,"🌀","Deal 5 damage. Draw 1.",{dmg:5,draw:1},"common"],
+["t4","Moonlit Spring","tide",1,"🌙","Heal 4. Draw 2.",{heal:4,draw:2},"rare"],
+["t5","Breakwater","tide",2,"🧱","Gain 14 shield.",{shield:14},"common"],
+["t6","Drowning Bell","tide",2,"🔔","Deal 8 damage. Weaken 2.",{dmg:8,weaken:2},"rare"],
+["t7","Second Breath","tide",0,"🫧","Gain 1 energy. Draw 1.",{energy:1,draw:1},"rare"],
+["t8","Leviathan Wake","tide",3,"🐋","Deal 13 damage. Gain 8 shield.",{dmg:13,shield:8},"epic"],
+["t9","Eternal Tide","tide",3,"♾️","Heal 12. Draw 2.",{heal:12,draw:2},"epic"],
+["h1","Thorn Dart","thorn",0,"📌","Deal 3 damage. Poison 1.",{dmg:3,poison:1},"common"],
+["h2","Barkskin","thorn",1,"🪵","Gain 9 shield.",{shield:9},"common"],
+["h3","Creeping Ivy","thorn",1,"🍃","Poison 3.",{poison:3},"common"],
+["h4","Bramble Snare","thorn",1,"🪢","Deal 4 damage. Weaken 2.",{dmg:4,weaken:2},"common"],
+["h5","Ancient Oak","thorn",2,"🌳","Gain 10 shield. Heal 5.",{shield:10,heal:5},"rare"],
+["h6","Nightshade Kiss","thorn",2,"🫐","Deal 6 damage. Poison 4.",{dmg:6,poison:4},"rare"],
+["h7","Photosynthesis","thorn",1,"☀️","Heal 5. Gain 1 energy.",{heal:5,energy:1},"rare"],
+["h8","Worldroot Slam","thorn",3,"🪨","Deal 15 damage. Gain 6 shield.",{dmg:15,shield:6},"epic"],
+["h9","Grove Sovereign","thorn",3,"🦌","Heal 9. Poison 4. Draw 1.",{heal:9,poison:4,draw:1},"epic"],
+["s1","Spark Flick","storm",0,"✨","Deal 3 damage. Gain 1 energy.",{dmg:3,energy:1},"common"],
+["s2","Twin Bolts","storm",1,"⚡","Deal 4 damage twice.",{dmg:4,hits:2},"common"],
+["s3","Gale Step","storm",0,"💨","Draw 2. Discard nothing — just run.",{draw:2},"rare"],
+["s4","Static Field","storm",1,"🧲","Gain 6 shield. Deal 4 damage.",{shield:6,dmg:4},"common"],
+["s5","Thunderclap","storm",2,"🌩️","Deal 10 damage. Weaken 1.",{dmg:10,weaken:1},"rare"],
+["s6","Chain Lightning","storm",2,"🔗","Deal 5 damage three times.",{dmg:5,hits:3},"rare"],
+["s7","Overcharge","storm",1,"🔋","Gain 2 energy. Take 2 damage.",{energy:2,selfdmg:2},"rare"],
+["s8","Skyfall Judgment","storm",3,"☄️","Deal 18 damage.",{dmg:18},"epic"],
+["s9","Tempest Crown","storm",3,"🌀","Deal 8 damage twice. Draw 1.",{dmg:8,hits:2,draw:1},"epic"]
+].map(a=>({id:a[0],name:a[1],suit:a[2],cost:a[3],art:a[4],text:a[5],fx:a[6],rarity:a[7]}));
+const byId=id=>CARDS.find(c=>c.id===id);
+const FOES=[
+{name:"Pell the Candle-Thief",face:"🕯️",hp:42,deck:["e1","e2","t1","s1","e3","h1","t3","s2"],blurb:"Steals light, fears a full hand."},
+{name:"Sister Brine",face:"🧜‍♀️",hp:56,deck:["t2","t3","t1","t6","e2","s4","t5","h4"],blurb:"Heals what you scratch. Burst her down."},
+{name:"The Briar Knight",face:"♞",hp:70,deck:["h2","h3","h6","e5","h4","t5","s5","h1"],blurb:"Armour and poison — a slow green wall."},
+{name:"Vex, Storm Herald",face:"🌪️",hp:80,deck:["s2","s5","s6","s1","e3","s4","t3","s7"],blurb:"Hits twice, then hits again. Shield early."},
+{name:"The Emberfall Sovereign",face:"👑",hp:104,deck:["e8","e5","s8","t8","h6","e9","s6","t9"],blurb:"Ruler of the fallen court. Bring your best draft."}];
+const STARTER=["e1","e2","e3","t1","t2","t3","h1","h2","s1","s2","e6","t7"];
+let seed=+(new URLSearchParams(location.search).get("seed")||7);
+function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const $=s=>document.querySelector(s), app=$("#app");
+let G=null;
+function newRun(){G={screen:"title",floor:0,deck:[...STARTER],hp:56,maxhp:56,wins:0,log:[],draft:null};render()}
+function startBattle(){
+ const foe=FOES[G.floor];
+ G.foe={...foe,maxhp:foe.hp,shield:0,burn:0,poison:0,weaken:0,hand:[],pile:shuffle([...foe.deck,...foe.deck])};
+ G.me={shield:0,burn:0,poison:0,weaken:0};
+ G.drawPile=shuffle([...G.deck]);G.discard=[];G.hand=[];G.energy=3;G.turn=1;G.playedSuits={};G.over=null;
+ draw(5);foeDraw(4);
+ G.log=[`Floor ${G.floor+1}: <b>${foe.name}</b> — ${foe.blurb}`,"Your move. Keys <b>1–5</b> play cards, <b>E</b> ends the turn."];
+ G.screen="battle";render();
+}
+function draw(n){for(let i=0;i<n;i++){if(!G.drawPile.length){G.drawPile=shuffle(G.discard);G.discard=[];if(!G.drawPile.length)return}
+ G.hand.push(G.drawPile.pop())}}
+function foeDraw(n){for(let i=0;i<n;i++){if(!G.foe.pile.length)G.foe.pile=shuffle([...G.foe.deck,...G.foe.deck]);
+ if(G.foe.hand.length<5)G.foe.hand.push(G.foe.pile.pop())}}
+function log(s){G.log.unshift(s);G.log=G.log.slice(0,30)}
+function hurt(who,amt,src){ /* who: 'me'|'foe' */
+ const t=who==="me"?G.me:G.foe;let left=amt;
+ if(t.shield>0){const absorbed=Math.min(t.shield,left);t.shield-=absorbed;left-=absorbed;
+  if(absorbed)log(`🛡️ ${who==="me"?"Your":G.foe.name+"'s"} shield absorbs ${absorbed}.`)}
+ if(left>0){if(who==="me")G.hp=Math.max(0,G.hp-left);else G.foe.hp=Math.max(0,G.foe.hp-left);log(`${src} deals <b>${left}</b> to ${who==="me"?"you":G.foe.name}.`)}
+ checkEnd();
+}
+function applyFx(card,side){ /* side 'me' plays on foe, 'foe' plays on me */
+ const f=card.fx, self=side==="me"?G.me:G.foe, other=side==="me"?G.foe:G.me;
+ const otherName=side==="me"?"foe":"me", label=(side==="me"?"You play":"Foe plays")+` <b>${card.name}</b>`;
+ log(`${SUITS[card.suit].glyph} ${label}.`);
+ if(f.selfdmg)hurt(side,f.selfdmg,card.name);
+ if(f.dmg){let d=Math.max(0,f.dmg-(self.weaken||0));const hits=f.hits||1;
+  for(let i=0;i<hits;i++)hurt(otherName,d,card.name)}
+ if(f.shield){self.shield+=f.shield;log(`🛡️ ${side==="me"?"You gain":G.foe.name+" gains"} ${f.shield} shield.`)}
+ if(f.heal){if(side==="me")G.hp=Math.min(G.maxhp,G.hp+f.heal);else G.foe.hp=Math.min(G.foe.maxhp,G.foe.hp+f.heal);
+  log(`💚 ${side==="me"?"You heal":G.foe.name+" heals"} ${f.heal}.`)}
+ if(f.burn){other.burn+=f.burn;log(`🔥 ${side==="me"?G.foe.name:"You"} burn${side==="me"?"s":""} (${other.burn}).`)}
+ if(f.poison){other.poison+=f.poison;log(`☠️ Poison on ${side==="me"?G.foe.name:"you"} rises to ${other.poison}.`)}
+ if(f.weaken){other.weaken+=f.weaken;log(`🌀 ${side==="me"?G.foe.name:"You"} weakened (${other.weaken}).`)}
+ if(side==="me"){if(f.energy){G.energy+=f.energy;log(`⚡ +${f.energy} energy.`)} if(f.draw){draw(f.draw);log(`🃏 You draw ${f.draw}.`)}}
+ checkEnd();
+}
+function checkEnd(){if(G.over)return;
+ const meDead=G.hp<=0,foeDead=G.foe&&G.foe.hp<=0;
+ if(meDead&&foeDead)G.over="draw";else if(foeDead)G.over="win";else if(meDead)G.over="loss";
+ if(G.over){G.hp=Math.max(0,G.hp);if(G.foe)G.foe.hp=Math.max(0,G.foe.hp)}}
+function playCard(i){if(G.screen!=="battle"||G.over)return;const id=G.hand[i];if(!id)return;const c=byId(id);
+ if(c.cost>G.energy){log(`⚠️ Not enough energy for <b>${c.name}</b> (needs ${c.cost}).`);render();return}
+ G.energy-=c.cost;G.hand.splice(i,1);G.discard.push(id);applyFx(c,"me");
+ /* suit resonance: 2nd card of same suit this turn */
+ G.playedSuits[c.suit]=(G.playedSuits[c.suit]||0)+1;
+ if(G.playedSuits[c.suit]===2&&!G.over){log(`✦ <b>${SUITS[c.suit].name} resonance!</b> Bonus effect triggers.`);
+  if(c.suit==="ember")hurt("foe",4,"Resonance");if(c.suit==="tide"){G.hp=Math.min(G.maxhp,G.hp+4);log("💚 Resonance heals 4.")}
+  if(c.suit==="thorn"){G.me.shield+=6;log("🛡️ Resonance: +6 shield.")}if(c.suit==="storm"){G.energy+=1;draw(1);log("⚡ Resonance: +1 energy, draw 1.")}}
+ if(G.over)return finishBattle();render()}
+function tick(who){const t=who==="me"?G.me:G.foe;
+ if(t.burn>0){hurt(who,t.burn,"🔥 Burn");t.burn=Math.max(0,t.burn-1)}
+ if(t.poison>0&&!G.over)hurt(who,t.poison,"☠️ Poison");
+ t.weaken=0}
+function endTurn(){if(G.screen!=="battle"||G.over)return;
+ G.discard.push(...G.hand);G.hand=[];tick("foe");if(G.over)return finishBattle();
+ /* foe turn: play up to 2 affordable-ish cards (foe energy = 2 + floor) */
+ let fe=3+Math.floor(G.floor/2);G.foe.shield=0;log(`— ${G.foe.name} acts —`);
+ let guard=0;while(fe>0&&G.foe.hand.length&&guard++<4&&!G.over){
+  const idx=G.foe.hand.findIndex(id=>byId(id).cost<=fe);if(idx<0)break;
+  const id=G.foe.hand.splice(idx,1)[0];fe-=byId(id).cost;applyFx(byId(id),"foe")}
+ if(G.over)return finishBattle();
+ tick("me");if(G.over)return finishBattle();
+ G.turn++;G.energy=3;G.me.shield=0;G.playedSuits={};draw(5);foeDraw(3);render()}
+function finishBattle(){
+ if(G.over==="win"){G.wins++;log(`🏆 <b>${G.foe.name}</b> falls!`);
+  if(G.floor>=FOES.length-1){G.screen="victory"}
+  else{G.hp=Math.min(G.maxhp,G.hp+8);
+   const pool=shuffle(CARDS.filter(c=>c.rarity!=="common").map(c=>c.id));
+   G.draft=pool.slice(0,3);G.screen="draft"}}
+ else G.screen=G.over==="draw"?"draw":"defeat";
+ render()}
+function pickDraft(id){G.deck.push(id);G.floor++;startBattle()}
+function cardHTML(c,opts={}){const s=SUITS[c.suit];
+ return `<div class="card c-${c.suit} ${opts.disabled?"disabled":""}" ${opts.onclick?`onclick="${opts.onclick}"`:""} title="${c.name}">
+ <div class="cost">${c.cost}</div>${opts.key?`<div class="key">${opts.key}</div>`:""}
+ <h4>${c.name}</h4><div class="suitline ${s.cls}">${s.glyph} ${s.name} suit</div>
+ <div class="art">${c.art}</div><div class="text">${c.text}</div>
+ <div class="rarity">${c.rarity.toUpperCase()}</div></div>`}
+function miniHTML(c){const s=SUITS[c.suit];
+ return `<div class="minicard c-${c.suit}"><div class="cost">${c.cost}</div><h5>${c.name}</h5>
+ <div class="art">${c.art}</div><div class="text">${s.glyph} ${c.text}</div></div>`}
+function mapHTML(){return `<div class="map">${FOES.map((f,i)=>
+ `${i?'<div class="arrow">➜</div>':""}<div class="node ${i<G.floor||G.screen==="victory"?"done":i===G.floor?"now":""}">
+ <div class="face">${f.face}</div><b>Floor ${i+1} · ${f.name}</b><span>${f.hp} HP — ${f.blurb}</span></div>`).join("")}</div>`}
+function statChips(t){const a=[];
+ if(t.shield)a.push(`🛡️ Shield ${t.shield}`);if(t.burn)a.push(`🔥 Burn ${t.burn}`);
+ if(t.poison)a.push(`☠️ Poison ${t.poison}`);if(t.weaken)a.push(`🌀 Weak ${t.weaken}`);
+ return a.length?a.map(x=>`<span class="stat">${x}</span>`).join(""):'<span class="stat">No status</span>'}
+function render(){
+ if(G.screen==="title"){app.innerHTML=`
+  <h1 class="logo"><span class="a">EMBERFALL</span> <span class="b">COURT</span></h1>
+  <p class="tag">A four-suit tower card game — draft your deck, climb five floors, dethrone the Sovereign.</p>
+  <div class="suits">${Object.values(SUITS).map(s=>`<div class="suitbanner"><div class="glyph ${s.cls}">${s.glyph}</div>
+   <h3 class="${s.cls}">${s.name.toUpperCase()}</h3><p>${s.desc}</p></div>`).join("")}</div>
+  ${mapHTML()}
+  <div class="row"><button class="btn" onclick="startBattle()">⚔️ Begin the climb</button>
+  <button class="btn ghost" onclick="G.screen='gallery';render()">🃏 Card gallery (36)</button>
+  <button class="btn ghost" onclick="G.screen='rules';render()">📜 How to play</button></div>
+  <p class="center" style="margin-top:14px;color:var(--dim)">Mouse or keys <kbd>1</kbd>–<kbd>5</kbd> play a card · <kbd>E</kbd> end turn · fully offline, no account, no gambling.</p>`;return}
+ if(G.screen==="rules"){app.innerHTML=`<h2 class="sec">📜 HOW TO PLAY</h2><div class="panel rules"><ul>
+  <li>You start with a 12-card deck across four suits: 🔥 Ember, 🌊 Tide, 🌿 Thorn, ⚡ Storm (36 unique cards in all).</li>
+  <li>Each turn you have <b>3 energy</b> and draw back up to a fresh hand of 5. Card costs sit in the gold coin.</li>
+  <li>The foe's hand is face-up — read their next move and shield, weaken or race them.</li>
+  <li><b>Suit resonance:</b> play 2 cards of the same suit in one turn for a bonus (Ember burns, Tide heals, Thorn armours, Storm refunds).</li>
+  <li>Burn ticks down each turn; poison stays. Shield blocks damage but resets at your next turn.</li>
+  <li>Win a floor to <b>draft 1 of 3</b> rare/epic cards into your deck and heal 8. Beat all 5 floors to win; fall and the run ends. Both dying to the same tick is a draw.</li>
+  <li>Controls: click a card or press <kbd>1</kbd>–<kbd>5</kbd>; <kbd>E</kbd> or the button ends your turn.</li></ul></div>
+  <div class="center"><button class="btn" onclick="G.screen='title';render()">← Back</button></div>`;return}
+ if(G.screen==="gallery"){app.innerHTML=`<h2 class="sec">🃏 ALL 36 CARDS — FOUR SUITS</h2>
+  ${Object.keys(SUITS).map(k=>`<h2 class="sec ${SUITS[k].cls}">${SUITS[k].glyph} ${SUITS[k].name.toUpperCase()}</h2>
+   <div class="gallery">${CARDS.filter(c=>c.suit===k).map(c=>cardHTML(c)).join("")}</div>`).join("")}
+  <div class="center" style="margin-top:22px"><button class="btn" onclick="G.screen='title';render()">← Back to title</button></div>`;return}
+ if(G.screen==="battle"){const f=G.foe;
+  app.innerHTML=`
+  <div class="topbar"><span class="chip">🏰 Floor <b>${G.floor+1} / 5</b> · Turn <b>${G.turn}</b></span>
+   <span class="chip">🃏 Deck <b>${G.deck.length}</b> · Draw pile <b>${G.drawPile.length}</b> · Discard <b>${G.discard.length}</b></span>
+   <span class="chip">🏆 Wins <b>${G.wins}</b></span></div>
+  <div class="panel"><div class="fighter"><div class="portrait">${f.face}</div>
+   <div class="hpwrap"><b style="font-size:21px">${f.name}</b> <span style="color:var(--dim)">${f.blurb}</span>
+   <div class="hpbar"><div class="hpfill" style="width:${Math.max(0,f.hp/f.maxhp*100)}%"></div>
+   <div class="hpnum">❤️ ${f.hp} / ${f.maxhp} HP</div></div>
+   <div class="stats">${statChips(f)}</div></div></div>
+   <p style="margin:12px 0 6px;color:var(--dim)">Foe's hand (face-up — plan around it):</p>
+   <div class="row" style="justify-content:flex-start">${f.hand.map(id=>miniHTML(byId(id))).join("")||'<span class="stat">Empty hand</span>'}</div></div>
+  <div class="panel" style="margin-top:14px"><div class="fighter"><div class="portrait">🧙</div>
+   <div class="hpwrap"><b style="font-size:21px">You, the Court Challenger</b>
+   <div class="hpbar blue"><div class="hpfill" style="width:${Math.max(0,G.hp/G.maxhp*100)}%"></div>
+   <div class="hpnum">❤️ ${G.hp} / ${G.maxhp} HP</div></div>
+   <div class="stats">${statChips(G.me)}</div></div>
+   <div style="text-align:center"><div class="energy">${[0,1,2,3,4].map(i=>`<span class="${i<G.energy?"on":"off"}">◆</span>`).join("")}</div>
+   <div style="color:var(--dim);font-size:13px">ENERGY ${G.energy}</div>
+   <button class="btn" style="margin-top:8px;padding:10px 22px;font-size:16px" onclick="endTurn()">End turn (E) ➜</button></div></div>
+   <div class="hand">${G.hand.map((id,i)=>{const c=byId(id);
+     return cardHTML(c,{key:i+1,disabled:c.cost>G.energy,onclick:`playCard(${i})`})}).join("")}</div></div>
+  <div class="panel" id="log" style="margin-top:14px">${G.log.map(l=>`<div>${l}</div>`).join("")}</div>`;return}
+ if(G.screen==="draft"){app.innerHTML=`<h2 class="sec" style="font-size:34px">🏆 FLOOR ${G.floor+1} CLEARED!</h2>
+  <p class="center" style="color:var(--dim);font-size:18px">You heal 8 (now ❤️ ${G.hp}/${G.maxhp}). Draft <b>one</b> card into your deck (${G.deck.length} cards), then climb to floor ${G.floor+2}.</p>
+  ${mapHTML()}<div class="hand">${G.draft.map(id=>cardHTML(byId(id),{onclick:`pickDraft('${id}')`})).join("")}</div>
+  <p class="center" style="margin-top:14px;color:var(--dim)">Click a card to draft it. Next foe: ${FOES[G.floor+1].face} <b>${FOES[G.floor+1].name}</b> (${FOES[G.floor+1].hp} HP).</p>`;return}
+ const end={victory:["👑 VICTORY!","#ffd76a",`The Sovereign kneels. You climbed all 5 floors with a ${G.deck.length}-card deck and ❤️ ${G.hp} HP to spare.`],
+  defeat:["💀 DEFEAT","#e86a4c",`You fell on floor ${G.floor+1} to ${FOES[G.floor].name}. The court keeps its crown — this time.`],
+  draw:["🤝 DRAW","#7fd4ff","Both duelists fall to the same final tick. The court declares it even."]}[G.screen];
+ app.innerHTML=`<div class="bigend" style="color:${end[1]}">${end[0]}</div>
+  <p class="center" style="font-size:19px;max-width:760px;margin:0 auto">${end[2]}</p>
+  ${mapHTML()}
+  <div class="panel" style="max-width:760px;margin:10px auto"><b>Run summary</b> — floors cleared: ${G.wins}/5 · deck size: ${G.deck.length} · final HP: ${G.hp}/${G.maxhp}
+  <div id="log" style="height:auto;margin-top:8px">${G.log.slice(0,6).map(l=>`<div>${l}</div>`).join("")}</div></div>
+  <div class="center"><button class="btn" onclick="newRun()">↻ Play again</button></div>`}
+document.addEventListener("keydown",e=>{
+ if(!G)return;
+ if(G.screen==="title"&&(e.key==="Enter"||e.key===" ")){startBattle();return}
+ if(G.screen!=="battle")return;
+ if(e.key>="1"&&e.key<="9")playCard(+e.key-1);
+ if(e.key==="e"||e.key==="E")endTurn()});
+/* deterministic screenshot states: ?shot=title|battle|draft|victory|defeat */
+newRun();
+const shot=new URLSearchParams(location.search).get("shot");
+if(shot==="battle"){startBattle();playCard(G.hand.findIndex(id=>byId(id).cost<=1));}
+if(shot==="draft"){G.floor=1;G.wins=2;G.hp=47;G.draft=["e8","t8","s6"];G.screen="draft";render()}
+if(shot==="victory"){G.floor=4;G.wins=5;G.hp=23;G.deck=[...STARTER,"e8","s6","t8"];G.log=["🏆 <b>The Emberfall Sovereign</b> falls!","✦ <b>Storm resonance!</b> Bonus effect triggers."];G.screen="victory";render()}
+if(shot==="defeat"){G.floor=2;G.wins=2;G.hp=0;G.log=["☠️ Poison deals <b>4</b> to you.","— The Briar Knight acts —"];G.screen="defeat";render()}
+</script>
+</body></html>
